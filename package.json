@@ -1,0 +1,57 @@
+{
+  "name": "dsh-plugin-teacher-inline",
+  "version": "0.6.1",
+  "description": "教师模式（原文追问与公式教法）：单包注册两个教师模式，并在已保存回答的原文处提供追问、补答、折叠、撤销/重写与教材自习。",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./lib/client.js",
+    "./style": "./style.mjs",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-api-session-controller"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check && node scripts/check-public.mjs",
+    "test": "node build.mjs --check && node --test test/*.test.mjs",
+    "build:modes": "node desktop/build.mjs",
+    "test:browser": "python -B test/highlight-browser.py"
+  },
+  "devDependencies": {
+    "yaml": "2.9.0"
+  },
+  "files": [
+    "index.js",
+    "protocol.mjs",
+    "highlight.mjs",
+    "study-host.mjs",
+    "study-materials.py",
+    "study.example.json",
+    "lib/client.js",
+    "cordis.patch.yml",
+    "dsh-plugin.json",
+    "README.md",
+    "LICENSE-NOTICE.md"
+  ]
+}

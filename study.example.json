@@ -1,0 +1,17 @@
+{
+  "materialToolDir": "/path/to/textbook-question-trial",
+  "materialRoot": "/path/to/textbook-study",
+  "vaultRoot": "/path/to/learning-notes",
+  "pythonCommand": "python",
+  "preferences": "Learning/preferences.md",
+  "courses": [
+    {
+      "id": "control",
+      "label": "Control theory",
+      "record": "Learning/control/README.md",
+      "context": [
+        "Learning/control/current-unit.md"
+      ]
+    }
+  ]
+}

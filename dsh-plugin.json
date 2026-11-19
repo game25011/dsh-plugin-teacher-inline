@@ -1,0 +1,14 @@
+{
+  "id": "smz.dsh.teacher-inline",
+  "name": "教师模式（原文追问与公式教法）",
+  "version": "0.6.1",
+  "manifestVersion": "0.15",
+  "facets": {
+    "host": { "entry": "index.js", "apiVersion": "v1alpha1" }
+  },
+  "requires": { "contracts": [] },
+  "permissions": [],
+  "contributes": {},
+  "subscriptions": ["session-events"],
+  "notes": "单包交付：一个 teacher preset（persona 后挂 teacher-style 风格提示行）+ teacher-inline 行提供原文追问、教材自习与风格设置。教材自习按书内页选择，书库 offset 为唯一权威，支持一次校准、未知页码提示与 v2 接续（兼容 v1）；风格正文以 preset-build/teacher/styles 为源，选择状态保存在 DSH_HOME/teacher-style.json，对本机所有教师会话生效，仅 teacher preset 可见/生效。旧 teacher-physical-meaning 预设已并入风格，原 5 个测试会话不再续跑。宿主侧使用公开服务 commands、sessions、sessionQuery、uiConversation、conversation.chat.node；不编辑既有会话日志。教材与相关课程预览留在本机会话命令日志，开始带学后发送当前模型；手工接续只写配置课程的标记段，原文与其他正文保留；教材准备复用本机材料工程。Capability 声明不构成沙箱。"
+}
