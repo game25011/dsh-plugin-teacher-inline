@@ -1,12 +1,12 @@
 {
   "format": 1,
-  "sourceVersion": "0.6.2",
+  "sourceVersion": "0.6.3",
   "transforms": [
     "public package metadata",
     "generic documentation",
     "browser test removes local dependency bootstrap and uses local-generated output",
     "optional style first line becomes a generic preference",
-    "absolute teacher skill path becomes repo-relative ./teacher/skills"
+    "absolute teacher skill path becomes a !!js expression resolved from the loader baseUrl and the installed package"
   ],
   "includesTeacherSources": true,
   "files": [
@@ -38,6 +38,7 @@
     "teacher/persona.txt",
     "teacher/skills/teacher-guidance/SKILL.md",
     "teacher/skills/teacher-guidance/references/derivative-and-ode.md",
+    "teacher/skills/teacher-guidance/references/root-locus.md",
     "teacher/styles/formula-meaning/persona.txt",
     "teacher/styles/manifest.json",
     "test/highlight-browser.py",

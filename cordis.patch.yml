@@ -103,7 +103,7 @@
                   {
                       id: skill-filesystem,
                       name: '@deepseek-ai/dsh-skill-filesystem',
-                      config: { customSkillDirs: [ ./teacher/skills ] }
+                      config: { customSkillDirs: [ !!js "(() => { const p=process.getBuiltinModule('node:path'); const d=p.dirname(process.getBuiltinModule('node:module').createRequire(new URL('./package.json', baseUrl)).resolve('dsh-plugin-teacher-inline/package.json')); return p.join(d,'teacher','skills'); })()" ] }
                     },
                   { id: tool-skill, name: '@deepseek-ai/dsh-tool-skill' },
                   { id: command-goal, name: '@deepseek-ai/dsh-command-goal' },

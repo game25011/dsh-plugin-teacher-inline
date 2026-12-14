@@ -6,13 +6,18 @@ Open source under the MIT license — see `LICENSE` and `LICENSE-NOTICE.md`. The
 
 ## DSH compatibility
 
-The declared host requirement is `engines.dsh: ^0.3.0-rc.1`, and this revision exists specifically to keep the plugin usable after the DSH **0.3.0-rc.1** upgrade.
+The declared host requirement is `engines.dsh: ^0.3.0-rc.1`. Version 0.6.2 restored compatibility with the DSH **0.3.0-rc.1** upgrade; 0.6.3 is a packaging and skill-root repair for the same host range.
 
 - 0.3.0 renamed `@deepseek-ai/dsh-tool-office` to `@deepseek-ai/dsh-tool-document` (row id `tool-document`, tools `office_*` → `document_*`). The `teacher` preset still referenced the removed package, so the host preset audit refused to mount the whole preset and the mode disappeared from the preset menu. The preset row now uses `tool-document`, and the new `tool-cordis` row from the 0.3.0 standard preset is added.
 - The teacher preset otherwise matches the shipped 0.3.0 standard declaration (the persona, the teacher skill root and `tool-fs.applyPatch: false` remain intentional differences).
 - The exported public sources now include `style.mjs`, `style-state.mjs` and `teacher/styles/manifest.json`; without them the host half cannot load (the style modules were missing from the 0.6.1 source export). In this repository the default style root resolves to the bundled `teacher/styles` directory instead of a local path.
 
-Verified on DSH 0.3.0-rc.1: the preset audit lists the teacher preset without errors, the Web client shows the Teacher mode in the preset menu, switching to it renders the teacher UI, and a real model reply is routed through the teacher renderer. 45 Node tests pass. See `CHANGELOG` notes in this README history below.
+### 0.6.3 packaging and skill-root repair
+
+- `package.json` now lists the whole `teacher/` directory in `files`. `npm pack` contains 22 files including the style manifest and teacher skill references; the previously omitted `teacher/skills/teacher-guidance/references/root-locus.md` is restored.
+- `customSkillDirs` no longer relies on the host process working directory. It is a `!!js` expression that resolves this installed package from the profile loader `baseUrl` with Node `createRequire`, then points at the bundled `teacher/skills` directory.
+
+Verified on DSH 0.3.0-rc.1: the preset audit lists the teacher preset without errors, the Web client shows the Teacher mode in the preset menu, switching to it renders the teacher UI, and a real model reply is routed through the teacher renderer. Rechecked on DSH 0.3.0-rc.2 (2026-12-15): the teacher preset audit has no broken diagnostic, and `npm test` gives 47 tests: 31 passed, 16 skipped (no external textbook library configured), 0 failed. See the version notes in this README history below.
 
 ## Build and test
 

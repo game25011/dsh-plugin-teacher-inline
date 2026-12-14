@@ -11,7 +11,8 @@ export const PUBLIC_CORE=[
 export const PUBLIC_TEACHER=[
   'teacher/persona.txt','teacher/styles/manifest.json','teacher/styles/formula-meaning/persona.txt',
   'teacher/skills/teacher-guidance/SKILL.md',
-  'teacher/skills/teacher-guidance/references/derivative-and-ode.md'
+  'teacher/skills/teacher-guidance/references/derivative-and-ode.md',
+  'teacher/skills/teacher-guidance/references/root-locus.md'
 ];
 export const GENERATED=['lib/client.js'];
 const ALLOWED_IGNORED_DIRS=new Set(['node_modules','.git','local-generated']);
@@ -55,6 +56,8 @@ export function checkPublic(root) {
   const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
   const hold=pkg.private===true&&pkg.license==='UNLICENSED',published=pkg.private===false&&pkg.license==='MIT';
   if(!hold&&!published)problems.push('Package must be an UNLICENSED pre-publication candidate or an MIT-published source');
+  if(manifest.includesTeacherSources&&!(pkg.files??[]).some(entry=>entry==='teacher'||entry==='teacher/'))
+    problems.push('package.json files must include teacher/ (teacher sources are runtime assets)');
   if(JSON.stringify(pkg.dependencies??{})!=='{}'||JSON.stringify(pkg.devDependencies)!==JSON.stringify({yaml:'2.9.0'}))
     problems.push('Unexpected runtime or build dependency');
   for(const name of ['prepare','preinstall','install','postinstall','prepublishOnly'])
