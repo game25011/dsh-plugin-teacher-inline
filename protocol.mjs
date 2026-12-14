@@ -85,24 +85,57 @@ export function branchOutcome(entries,branch) {
 }
 
 
+export function teacherInlineOf(item) {
+ const e=item?.event??item;
+ if(e?.data?.teacherInline&&typeof e.data.teacherInline==='object')return e.data.teacherInline;
+ if(e?.type==='command/done'){
+  const text=e.data?.text??e.data?.outcome?.text;
+  if(typeof text==='string'&&text.startsWith('{"teacherInline":')){
+   try{const parsed=JSON.parse(text).teacherInline;return parsed&&typeof parsed==='object'?parsed:null;}catch{return null;}
+  }
+ }
+ return null;
+}
 export function withdrawnBranchIds(entries) {
  const result=new Set();
  for(const item of entries){
-  const m=(item.event??item).data?.teacherInline;
+  const m=teacherInlineOf(item);
   if(m?.version!==1||!['retract','state'].includes(m.operation)||!Array.isArray(m.branchIds))continue;
   for(const id of m.branchIds)if(typeof id==='string'&&/^[a-zA-Z0-9-]{8,80}$/.test(id))result.add(id);
  }
  return result;
 }
-export function revisionPlan(rawEvents,activeSeqs,branchId) {
- const events=rawEvents.map(item=>item.event??item),active=new Set(activeSeqs),retired=withdrawnBranchIds(events);
- if(retired.has(branchId))throw new Error('这条补答已撤销。');
+function questionIntervals(events) {
  const users=events.filter(e=>e.type==='user/message'&&e.surfaceOp==='append'&&e.data?.source?.kind==='user');
- const questions=users.map((e,i)=>{
+ return users.map((e,i)=>{
   const start=events.filter(x=>x.type==='turn/start'&&x.seq<e.seq).at(-1),turn=start?.data?.turn;
   const end=events.find(x=>x.type==='turn/end'&&x.seq>e.seq&&(turn===undefined||x.data?.turn===turn))?.seq??Infinity;
   return {event:e,envelope:parseEnvelope(textOf(e.data)),end:Math.min(users[i+1]?.seq??Infinity,end)};
  });
+}
+function contiguousRuns(activeSeqs,selectedSet) {
+ const runs=[];let run=null;
+ for(const seq of activeSeqs){
+  if(selectedSet.has(seq)){if(!run){run=[];runs.push(run);}run.push(seq);}
+  else run=null;
+ }
+ return runs;
+}
+export function pendingRetractionRuns(rawEvents,activeSeqs) {
+ const events=rawEvents.map(item=>item.event??item),retired=withdrawnBranchIds(events);
+ if(!retired.size)return {branchIds:[],runs:[]};
+ const active=new Set(activeSeqs),questions=questionIntervals(events),applied=new Set(),selectedSet=new Set();
+ for(const e of events){
+  if(e.surfaceOp!=='append'||!['user/message','assistant/message','tool/result'].includes(e.type)||!active.has(e.seq))continue;
+  const owner=questions.find(q=>q.envelope&&retired.has(q.envelope.id)&&e.seq>=q.event.seq&&e.seq<q.end);
+  if(owner){selectedSet.add(e.seq);applied.add(owner.envelope.id);}
+ }
+ return {branchIds:[...applied],runs:contiguousRuns(activeSeqs,selectedSet)};
+}
+export function revisionPlan(rawEvents,activeSeqs,branchId) {
+ const events=rawEvents.map(item=>item.event??item),active=new Set(activeSeqs),retired=withdrawnBranchIds(events);
+ if(retired.has(branchId))throw new Error('这条补答已撤销。');
+ const questions=questionIntervals(events);
  const target=questions.find(q=>q.envelope?.id===branchId);
  if(!target)throw new Error('未找到原追问，请重新打开会话。');
  const answerOwners=new Map();
@@ -114,11 +147,7 @@ export function revisionPlan(rawEvents,activeSeqs,branchId) {
  while(changed){changed=false;for(const q of questions)if(q.envelope&&!retired.has(q.envelope.id)&&ids.has(answerOwners.get(q.envelope.parentMessageId))&&!ids.has(q.envelope.id)){ids.add(q.envelope.id);changed=true;}}
  const selected=events.filter(e=>e.surfaceOp==='append'&&['user/message','assistant/message','tool/result'].includes(e.type)&&questions.some(q=>q.envelope&&ids.has(q.envelope.id)&&e.seq>=q.event.seq&&e.seq<q.end));
  if(!selected.length||selected.some(e=>!active.has(e.seq)))throw new Error('这段内容已被上下文压缩或替换，无法精确撤销。请从原问题新建会话继续。');
- const selectedSet=new Set(selected.map(e=>e.seq)),runs=[];let run=null;
- for(const seq of activeSeqs){
-  if(selectedSet.has(seq)){if(!run){run=[];runs.push(run);}run.push(seq);}
-  else run=null;
- }
+ const runs=contiguousRuns(activeSeqs,new Set(selected.map(e=>e.seq)));
  if(!runs.length)throw new Error('未找到可撤销的补答。');
  const turn=events.filter(e=>e.type==='turn/start'&&e.seq<target.event.seq).at(-1)?.data?.turn??0;
  return {branchIds:[...ids],runs,turn};

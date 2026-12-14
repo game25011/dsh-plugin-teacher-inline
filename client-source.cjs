@@ -88,7 +88,7 @@ const inspectQa=()=>{
  const chat=binding?ctx.uiConversation.binding(binding).target('chat').getSnapshot():null;
  return {current,preset:list.byId[current]?.projectionValues?.agentPreset,running:binding?.session.getSnapshot().running,
   errors:qaErrors,commands:chat?.nodes.values().filter(n=>n.kind==='command'&&n.data?.name?.startsWith('teacher-inline-')).map(n=>n.data),
-  revisions:binding?.eventSource.getSnapshot().entries.map(x=>x.event??x).filter(e=>e.data?.teacherInline).map(e=>({seq:e.seq,...e.data.teacherInline})),
+  revisions:binding?.eventSource.getSnapshot().entries.map(x=>({seq:(x.event??x).seq,m:teacherInlineOf(x)})).filter(x=>x.m).map(x=>({seq:x.seq,...x.m})),
   surfaceEvents:binding?.eventSource.getSnapshot().entries.map(x=>x.event??x).filter(e=>['user/message','assistant/message','developer/message','tool/result'].includes(e.type)).map(e=>({seq:e.seq,type:e.type,surfaceOp:e.surfaceOp,sourceEventSeqs:e.sourceEventSeqs,messageId:e.type==='user/message'?e.data.id:e.data.message?.id})),
 
   entries:ctx.slots.entries('conversation.chat.node').filter(e=>['user','assistant-step','turn-process','turn-tail','system-prompt','context'].includes(e.options.key)).map(e=>({options:e.options,componentName:e.component?.displayName??e.component?.name})),
@@ -193,7 +193,7 @@ const inspectQa=()=>{
     if(!session||!feed)throw new Error('当前会话不可用。');
     let unsubscribe,timer;
     const landed=new Promise((resolve,reject)=>{
-      const check=()=>{if(feed.getSnapshot().entries.some(x=>{const m=(x.event??x).data?.teacherInline;return m?.operation==='retract'&&m.requestId===id;}))resolve();};
+      const check=()=>{if(feed.getSnapshot().entries.some(x=>{const m=teacherInlineOf(x);return m?.operation==='retract'&&m.requestId===id;}))resolve();};
       unsubscribe=feed.subscribe(check);timer=setTimeout(()=>reject(new Error('撤销未完成，请刷新会话后重试；原历史保留。')),12000);check();
     });
     landed.catch(()=>{});

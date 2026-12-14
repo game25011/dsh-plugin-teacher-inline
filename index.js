@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import fs from 'node:fs';
 import {createStudyService} from './study-host.mjs';
-import {revisionPlan,withdrawnBranchIds} from './protocol.mjs';
+import {pendingRetractionRuns,revisionPlan,withdrawnBranchIds} from './protocol.mjs';
 import {listStyles,readStyleId,writeStyleId} from './style-state.mjs';
 export const name='dsh-plugin-teacher-inline';
 export const inject=['commands','sessionQuery','sessions'];
@@ -54,7 +54,29 @@ export function apply(ctx) {
   }
  });
 
- const message=(turn,teacherInline)=>({turn,step:1,message:{id:randomUUID(),role:'developer',source:{kind:'user'},content:[]},...(teacherInline?{teacherInline}:{})});
+ const replacementMessage=(turn,step,branchIds)=>({
+  turn,step,
+  message:{id:randomUUID(),role:'developer',source:{kind:'plugin:teacher-inline'},content:[]},
+  teacherInline:{version:1,operation:'replacement',branchIds}
+ });
+ const requestHooks=new WeakMap();
+ function scheduleRetraction(agent){
+  if(requestHooks.has(agent))return;
+  const dispose=agent.ctx.on('agent/request',({turn,step,signal},next)=>{
+   requestHooks.delete(agent);
+   try{
+    if(!signal?.aborted&&Number.isSafeInteger(turn)&&turn>0&&Number.isSafeInteger(step)&&step>0){
+     const pending=pendingRetractionRuns(agent.session.snapshotEvents(),[...agent.session.surface.nodes]);
+     for(const run of pending.runs)agent.session.append('developer/message',replacementMessage(turn,step,pending.branchIds),{
+      surfaceOp:{op:'replace',startSeq:run[0],endSeq:run.at(-1)},sourceEventSeqs:run
+     });
+    }
+   }finally{dispose();}
+   return next();
+  },{prepend:true});
+  requestHooks.set(agent,dispose);
+ }
+
  for(const operation of ['retract','state'])ctx.commands.register({
   name:'teacher-inline-'+operation,description:operation==='retract'?'撤销教师补答':'读取教师补答状态',recordInput:false,
   handler:async({agent,rawInput,signal})=>{
@@ -63,20 +85,17 @@ export function apply(ctx) {
    const lease=await ctx.sessionQuery.observeSession(agent.session.id,{signal,projectionMode:'none'});
    try{
     const events=lease.events;
-    if(agent.status!=='idle'||agent.session.seq!==lease.cursor+1)throw new Error('会话正在变化，请在回答结束后重试。');
-    let ids=[...withdrawnBranchIds(events)],turn=events.filter(e=>e.type==='turn/start').at(-1)?.data?.turn??1;
-    if(operation==='state'&&!ids.length)return {kind:'success',text:'无已撤销补答'};
-    if(operation==='retract'){
-     const plan=revisionPlan(events,[...agent.session.surface.nodes],request.id);turn=plan.turn;
-     // All runs were checked before any append; no await can interleave model work.
-     for(const run of plan.runs)agent.session.append('developer/message',message(turn,{version:1,operation:'replacement',branchIds:[]}),{
-      surfaceOp:{op:'replace',startSeq:run[0],endSeq:run.at(-1)},sourceEventSeqs:run
-     });
-     ids=[...new Set([...ids,...plan.branchIds])];
+    let ids=[...withdrawnBranchIds(events)];
+    if(operation==='state'){
+     if(!ids.length)return {kind:'success',text:'无已撤销补答'};
+     if(pendingRetractionRuns(events,[...agent.session.surface.nodes]).runs.length)scheduleRetraction(agent);
+     return {kind:'success',text:JSON.stringify({teacherInline:{version:1,operation:'state',branchIds:ids}})};
     }
-    agent.session.append('developer/message',message(turn,{version:1,operation,branchIds:ids,...(request.id?{requestId:request.id}:{})}),{surfaceOp:'append'});
-    await ctx.sessions.flush(agent.session);
-    return {kind:'success',text:operation==='retract'?'补答已撤销；原历史保留。':'补答状态已同步'};
+    if(agent.status!=='idle'||agent.session.seq!==lease.cursor+1)throw new Error('会话正在变化，请在回答结束后重试。');
+    const plan=revisionPlan(events,[...agent.session.surface.nodes],request.id);
+    ids=[...new Set([...ids,...plan.branchIds])];
+    scheduleRetraction(agent);
+    return {kind:'success',text:JSON.stringify({teacherInline:{version:1,operation:'retract',requestId:request.id,branchIds:ids}})};
    }finally{lease[Symbol.dispose]();}
   }
  });

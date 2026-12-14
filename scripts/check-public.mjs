@@ -3,13 +3,13 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 export const PUBLIC_CORE=[
-  'package.json','package-lock.json','build.mjs','client-source.cjs','style-client.cjs','protocol.mjs','highlight.mjs',
+  'package.json','package-lock.json','build.mjs','client-source.cjs','style-client.cjs','style.mjs','style-state.mjs','protocol.mjs','highlight.mjs',
   'index.js','study-client.cjs','study-host.mjs','study-materials.py','study.example.json','test/study-host.test.mjs','test/study-client.test.mjs','test/test_study_materials.py','cordis.patch.yml','dsh-plugin.json','test/protocol.test.mjs','test/portable-desktop.test.mjs','test/highlight-browser.py','test/requirements-browser.txt',
   'desktop/build.mjs','scripts/check-public.mjs','README.md','CONTRIBUTING.md','LICENSE','LICENSE-NOTICE.md',
   '.gitignore','export-manifest.json'
 ];
 export const PUBLIC_TEACHER=[
-  'teacher/persona.txt','teacher/styles/formula-meaning/persona.txt',
+  'teacher/persona.txt','teacher/styles/manifest.json','teacher/styles/formula-meaning/persona.txt',
   'teacher/skills/teacher-guidance/SKILL.md',
   'teacher/skills/teacher-guidance/references/derivative-and-ode.md'
 ];

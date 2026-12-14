@@ -1,0 +1,14 @@
+{
+  "styles": [
+    {
+      "id": "default",
+      "label": "标准教师",
+      "description": "只使用教师核心规则，不叠加其他讲法。"
+    },
+    {
+      "id": "formula-meaning",
+      "label": "公式拆解与物理含义",
+      "description": "先讲符号与条件，再拆公式结构，最后回到物理含义；借鉴课程片段，不冒充讲者。"
+    }
+  ]
+}

@@ -90,6 +90,7 @@ studyTest('preview uses selected material and relevant profile without inventing
   assert.equal(data.source.pages.length,2);assert.equal(data.profile.sources.length,3);
   assert.match(data.prompt,/第七版/);assert.match(data.prompt,/第八版/);assert.match(data.prompt,/未知，不当作不会/);
   assert.match(data.prompt,/不编造截止时间/);assert.match(data.prompt,/先给接下来几个节点/);
+  assert.match(data.prompt,/完整解答与图作全貌/);assert.match(data.prompt,/不设答题门禁或每轮测验/);assert.match(data.prompt,/追问完整回答且不自动推进/);assert.match(data.prompt,/逐笔或逐步示范/);
   assert.doesNotMatch(data.prompt,/另一课程私有/);assert.match(data.prompt,/现有正文必须保留/);
 });
 studyTest('includeProfile false reads no preference or course records even when they are invalid configured paths',async()=>{

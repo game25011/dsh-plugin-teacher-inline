@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {parseEnvelope,encodeEnvelope,buildIndex,branchOutcome,revisionPlan,withdrawnBranchIds} from '../protocol.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseEnvelope,encodeEnvelope,buildIndex,branchOutcome,revisionPlan,withdrawnBranchIds,teacherInlineOf,pendingRetractionRuns} from '../protocol.mjs';
 const envelope={id:'12345678-test',parentMessageId:'m-original',parentSeq:3,quote:'原段落',quoteOccurrence:0,question:'为什么？'};
 test('durable envelope round trip and ordinary message rejected',()=>{assert.deepEqual(parseEnvelope(encodeEnvelope(envelope)),envelope);assert.equal(parseEnvelope('普通问题'),null);});
 test('invalid and malformed anchors remain ordinary text',()=>{for(const v of [{...envelope,parentSeq:-1},{...envelope,quote:''},{...envelope,question:''},{...envelope,quoteOccurrence:-1}]) assert.throws(()=>encodeEnvelope(v));assert.equal(parseEnvelope('<teacher-inline version="1">\n{broken\n</teacher-inline>'),null);});
@@ -58,6 +58,25 @@ test('already retired descendants do not block withdrawing their remaining paren
  const events=[logUser(2,'target-123'),logAnswer(3,'a1'),logUser(4,'nested-123','a1'),logAnswer(5,'a2'),
  {type:'developer/message',seq:6,data:{teacherInline:{version:1,operation:'retract',branchIds:['nested-123']}}}];
  assert.deepEqual(revisionPlan(events,[2,3,6],'target-123').runs,[[2,3]]);
+});
+test('command/done retract and state markers retire branches without turn-coupled events',()=>{
+ const retractDone={type:'command/done',seq:6,data:{commandId:'c1',kind:'success',text:JSON.stringify({teacherInline:{version:1,operation:'retract',requestId:'nested-123',branchIds:['nested-123']}})}};
+ const stateDone={type:'command/done',seq:7,data:{commandId:'c2',kind:'success',outcome:{text:JSON.stringify({teacherInline:{version:1,operation:'state',branchIds:['nested-123','other-456']}})}}};
+ const legacyMarker={type:'plugin:teacher-inline/legacy-marker',seq:8,ignorable:true,data:{teacherInline:{version:1,operation:'retract',branchIds:['legacy-789']}}};
+ assert.equal(teacherInlineOf(retractDone)?.requestId,'nested-123');
+ assert.deepEqual([...withdrawnBranchIds([retractDone,stateDone,legacyMarker])].sort(),['legacy-789','nested-123','other-456']);
+ const events=[logUser(2,'target-123'),logAnswer(3,'a1'),logUser(4,'nested-123','a1'),logAnswer(5,'a2'),retractDone];
+ assert.deepEqual(revisionPlan(events,[2,3,4,5],'target-123').runs,[[2,3]]);
+ assert.deepEqual(pendingRetractionRuns(events,[2,3,4,5]),{branchIds:['nested-123'],runs:[[4,5]]});
+});
+test('pendingRetractionRuns removes multiple retired branches while preserving mainline and stays idempotent',()=>{
+ const retractDone={type:'command/done',seq:10,data:{commandId:'c1',kind:'success',text:JSON.stringify({teacherInline:{version:1,operation:'retract',requestId:'target-123',branchIds:['target-123','nested-123']}})}};
+ const events=[{type:'turn/start',seq:1,data:{turn:1}},logUser(2,'target-123'),logAnswer(3,'a1'),
+  {type:'user/message',seq:4,surfaceOp:'append',data:{source:{kind:'user'},content:[{type:'text',text:'继续主线'}]}},logAnswer(5,'main'),
+  logUser(6,'nested-123','a1'),logAnswer(7,'nested'),logUser(8,'sibling-123'),logAnswer(9,'sibling'),retractDone];
+ assert.deepEqual(pendingRetractionRuns(events,[0,2,3,4,5,6,7,8,9]),{branchIds:['target-123','nested-123'],runs:[[2,3],[6,7]]});
+ // Already replaced on surface (or compacted away) becomes a no-op
+ assert.deepEqual(pendingRetractionRuns(events,[0,11,4,5,12,8,9]),{branchIds:[],runs:[]});
 });
 
 test('tool or skill context does not cut the human question interval',()=>{

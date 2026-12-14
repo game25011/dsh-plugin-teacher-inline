@@ -4,6 +4,16 @@ A local DeepSeek Harness plugin that attaches follow-up questions and replies to
 
 Open source under the MIT license — see `LICENSE` and `LICENSE-NOTICE.md`. The plugin is distributed from this repository and is not published to npm.
 
+## DSH compatibility
+
+The declared host requirement is `engines.dsh: ^0.3.0-rc.1`, and this revision exists specifically to keep the plugin usable after the DSH **0.3.0-rc.1** upgrade.
+
+- 0.3.0 renamed `@deepseek-ai/dsh-tool-office` to `@deepseek-ai/dsh-tool-document` (row id `tool-document`, tools `office_*` → `document_*`). The `teacher` preset still referenced the removed package, so the host preset audit refused to mount the whole preset and the mode disappeared from the preset menu. The preset row now uses `tool-document`, and the new `tool-cordis` row from the 0.3.0 standard preset is added.
+- The teacher preset otherwise matches the shipped 0.3.0 standard declaration (the persona, the teacher skill root and `tool-fs.applyPatch: false` remain intentional differences).
+- The exported public sources now include `style.mjs`, `style-state.mjs` and `teacher/styles/manifest.json`; without them the host half cannot load (the style modules were missing from the 0.6.1 source export). In this repository the default style root resolves to the bundled `teacher/styles` directory instead of a local path.
+
+Verified on DSH 0.3.0-rc.1: the preset audit lists the teacher preset without errors, the Web client shows the Teacher mode in the preset menu, switching to it renders the teacher UI, and a real model reply is routed through the teacher renderer. 45 Node tests pass. See `CHANGELOG` notes in this README history below.
+
 ## Build and test
 
 Use Node.js 22 or later. The UI has no added runtime dependencies. The portable desktop declaration builder uses `yaml@2.9.0`, pinned in the lockfile.
@@ -31,23 +41,23 @@ python -B test/highlight-browser.py --output ./local-generated/highlight-test
 
 To use an installed Chromium or Edge instead of downloading a browser, pass `--browser /path/to/browser`. Test output remains ignored local material. Playwright and its Python dependencies are pinned separately from the UI and YAML builder.
 
-## Prepare two desktop teacher modes
+## Teacher sources and the optional mode builder
 
-The included `teacher/` directory contains an explicit snapshot of the selected teaching sources: a shared core, an optional formula-and-meaning preference, and a small guidance skill with a mathematical reference. It contains no lecture transcript or provider runtime. Change these sources in your own project if you want a different teaching approach.
+The included `teacher/` directory contains an explicit snapshot of the selected teaching sources: a shared core, an optional formula-and-meaning style, and a small guidance skill with a mathematical reference. It contains no lecture transcript or provider runtime. Change these sources in your own project if you want a different teaching approach. Since 0.6.0 the plugin registers the `teacher` preset itself; the optional builder below exists for users who want to generate a separate mode bundle from their own standard-preset snapshot.
 
 ```sh
 node desktop/build.mjs --asar /path/to/installed/resources/app.asar --teacher-source ./teacher --output ./local-generated/teacher-modes
 ```
 
-The builder reads the installed application's standard preset declaration as data. It preserves standard plugins and tagged runtime expressions, changes the persona prefix and skill roots, and verifies the resulting two modes against those allowed changes. It writes a separate local bundle; it does not install it, modify the application, or launch a client.
+The builder reads the installed application's standard preset declaration as data. It preserves standard plugins and tagged runtime expressions, changes the persona prefix and skill roots, and verifies the resulting mode bundle against those allowed changes. It writes a separate local bundle; it does not install it, modify the application, or launch a client.
 
-Install this source candidate and the generated mode bundle through your own desktop plugin manager. The compatible mode IDs are `teacher` and `teacher-physical-meaning`. Generate the modes for your installed version; an unknown standard-preset shape is rejected rather than guessed. The builder was developed against the desktop standard declaration layout used by 0.2.0-rc.2. This does not guarantee compatibility with future host versions.
+Install this source candidate and, if generated, the mode bundle through your own desktop plugin manager. The plugin registers a single `teacher` preset; the optional formula-and-meaning style is selected inside that mode. Generate the bundle for your installed version; an unknown standard-preset shape is rejected rather than guessed. The builder was developed against the desktop standard declaration layout used by 0.3.0-rc.1 and may need review on later releases.
 
 Keep the teacher source directory in place because generated skill roots use its local absolute path. After moving sources or updating the desktop application, generate a fresh bundle in a new empty directory. Keep generated local bundles out of the public source archive.
 
 ## Use
 
-Select either teacher mode for a new conversation. After an answer finishes, select the passage, right-click the selection and choose Copy or Ask from the same menu. The menu also includes teaching feedback, Textbook Study, Resume and Save Continuation. Feedback starts an editable question at the selected passage and uses the same inline reply route, including folding, withdrawal and rewriting. Submit the question; its reply appears by the original passage. Select text in a reply and right-click again for a nested question. While the model is answering, inline submission pauses. Text uses a subtle background; a selected KaTeX formula receives one background around the formula.
+Select the Teacher mode for a new conversation; switch the teaching style from the style control in the input bar. After an answer finishes, select the passage, right-click the selection and choose Copy or Ask from the same menu. The menu also includes teaching feedback, Textbook Study, Resume and Save Continuation. Feedback starts an editable question at the selected passage and uses the same inline reply route, including folding, withdrawal and rewriting. Submit the question; its reply appears by the original passage. Select text in a reply and right-click again for a nested question. While the model is answering, inline submission pauses. Text uses a subtle background; a selected KaTeX formula receives one background around the formula.
 
 Replies start expanded. Click the small rotating triangle beside the reply label to collapse or expand its answer; the question and action buttons remain visible. Space and Enter work on the toggle, and reduced-motion preferences are respected. Nested replies have independent disclosure state. Navigation from the quoted source opens the target reply and its enclosing branches. Disclosure is visual only: content stays in the session and model context. Its preference is cached only for the current plugin lifetime; reloading starts expanded.
 

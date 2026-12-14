@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "sourceVersion": "0.6.1",
+  "sourceVersion": "0.6.2",
   "transforms": [
     "public package metadata",
     "generic documentation",
@@ -33,10 +33,13 @@
     "study-materials.py",
     "study.example.json",
     "style-client.cjs",
+    "style-state.mjs",
+    "style.mjs",
     "teacher/persona.txt",
     "teacher/skills/teacher-guidance/SKILL.md",
     "teacher/skills/teacher-guidance/references/derivative-and-ode.md",
     "teacher/styles/formula-meaning/persona.txt",
+    "teacher/styles/manifest.json",
     "test/highlight-browser.py",
     "test/portable-desktop.test.mjs",
     "test/protocol.test.mjs",

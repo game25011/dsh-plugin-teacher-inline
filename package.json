@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-teacher-inline",
-  "version": "0.6.1",
-  "description": "教师模式（原文追问与公式教法）：单包注册两个教师模式，并在已保存回答的原文处提供追问、补答、折叠、撤销/重写与教材自习。",
+  "version": "0.6.2",
+  "description": "教师模式（原文追问与公式教法）：单包注册一个教师模式与可切换风格，并在已保存回答的原文处提供追问、补答、折叠、撤销/重写与教材自习。",
   "private": false,
   "license": "MIT",
   "type": "module",
@@ -29,7 +29,8 @@
     }
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.1"
   },
   "scripts": {
     "build": "node build.mjs",
@@ -45,6 +46,9 @@
     "index.js",
     "protocol.mjs",
     "highlight.mjs",
+    "style.mjs",
+    "style-state.mjs",
+    "style-client.cjs",
     "study-host.mjs",
     "study-materials.py",
     "study.example.json",
