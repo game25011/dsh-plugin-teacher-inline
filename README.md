@@ -2,22 +2,21 @@
 
 A local DeepSeek Harness plugin that attaches follow-up questions and replies to the relevant passage of a teacher answer. Follow-ups can be nested. The original answer stays intact; the main composer remains available to continue the lesson.
 
-Open source under the MIT license — see `LICENSE` and `LICENSE-NOTICE.md`. The plugin is distributed from this repository and is not published to npm.
+Open source under the MIT license — see `LICENSE` and `LICENSE-NOTICE.md`. The plugin is distributed from this repository and on npm as `dsh-plugin-teacher-inline`.
+
+Install in DSH with `dsh plugin --profile <profile> add dsh-plugin-teacher-inline` (or install directly from this repository).
 
 ## DSH compatibility
 
-The declared host requirement is `engines.dsh: ^0.3.0-rc.1`. Version 0.6.2 restored compatibility with the DSH **0.3.0-rc.1** upgrade; 0.6.3 is a packaging and skill-root repair for the same host range.
+The declared host requirement is `engines.dsh: ^0.4.0-rc.1`. Version 0.6.4 restores compatibility with the DSH **0.4.0-rc.1** upgrade while keeping the teacher mode, style switching, inline follow-ups and study features unchanged.
 
-- 0.3.0 renamed `@deepseek-ai/dsh-tool-office` to `@deepseek-ai/dsh-tool-document` (row id `tool-document`, tools `office_*` → `document_*`). The `teacher` preset still referenced the removed package, so the host preset audit refused to mount the whole preset and the mode disappeared from the preset menu. The preset row now uses `tool-document`, and the new `tool-cordis` row from the 0.3.0 standard preset is added.
-- The teacher preset otherwise matches the shipped 0.3.0 standard declaration (the persona, the teacher skill root and `tool-fs.applyPatch: false` remain intentional differences).
-- The exported public sources now include `style.mjs`, `style-state.mjs` and `teacher/styles/manifest.json`; without them the host half cannot load (the style modules were missing from the 0.6.1 source export). In this repository the default style root resolves to the bundled `teacher/styles` directory instead of a local path.
+- DSH 0.4 no longer provides the workflow engine and the `@deepseek-ai/dsh-workflow-ptc` / `@deepseek-ai/dsh-tool-workflow` packages. The `teacher` preset still listed them inside a `delegation` group; the preset audit therefore refused to mount it. The two rows and the group's `workflowEngine` isolation are removed, and the three subagent rows are lifted to the preset root, matching the 0.4 standard preset.
+- Earlier host migrations remain in place: 0.6.2 switched `tool-office` to `tool-document` and added `tool-cordis`; 0.6.3 packaged the whole `teacher/` directory and resolved the skill root from the installed package instead of the host process working directory.
+- In this repository the default style root resolves to the bundled `teacher/styles` directory instead of a local path.
 
-### 0.6.3 packaging and skill-root repair
+### Verification
 
-- `package.json` now lists the whole `teacher/` directory in `files`. `npm pack` contains 22 files including the style manifest and teacher skill references; the previously omitted `teacher/skills/teacher-guidance/references/root-locus.md` is restored.
-- `customSkillDirs` no longer relies on the host process working directory. It is a `!!js` expression that resolves this installed package from the profile loader `baseUrl` with Node `createRequire`, then points at the bundled `teacher/skills` directory.
-
-Verified on DSH 0.3.0-rc.1: the preset audit lists the teacher preset without errors, the Web client shows the Teacher mode in the preset menu, switching to it renders the teacher UI, and a real model reply is routed through the teacher renderer. Rechecked on DSH 0.3.0-rc.2 (2026-12-15): the teacher preset audit has no broken diagnostic, and `npm test` gives 47 tests: 31 passed, 16 skipped (no external textbook library configured), 0 failed. See the version notes in this README history below.
+Verified on DSH 0.4.0-rc.1: the preset menu lists **Teacher mode**, selecting it renders the Textbook Study control and style selector (`风格：标准教师`), and the browser console stays clean. The maintained source passes `node build.mjs --check` and `node --test test/*.test.mjs` 45/45. In this public repository, `npm test` reports 47 tests: 31 passed, 16 skipped (external textbook library not configured), 0 failed.
 
 ## Build and test
 
@@ -56,7 +55,7 @@ node desktop/build.mjs --asar /path/to/installed/resources/app.asar --teacher-so
 
 The builder reads the installed application's standard preset declaration as data. It preserves standard plugins and tagged runtime expressions, changes the persona prefix and skill roots, and verifies the resulting mode bundle against those allowed changes. It writes a separate local bundle; it does not install it, modify the application, or launch a client.
 
-Install this source candidate and, if generated, the mode bundle through your own desktop plugin manager. The plugin registers a single `teacher` preset; the optional formula-and-meaning style is selected inside that mode. Generate the bundle for your installed version; an unknown standard-preset shape is rejected rather than guessed. The builder was developed against the desktop standard declaration layout used by 0.3.0-rc.1 and may need review on later releases.
+Install this plugin and, if generated, the mode bundle through your own desktop plugin manager. The plugin registers a single `teacher` preset; the optional formula-and-meaning style is selected inside that mode. Generate the bundle for your installed version; an unknown standard-preset shape is rejected rather than guessed. The builder was developed against the desktop standard declaration layout used by 0.3.0-rc.1 and may need review on later releases.
 
 Keep the teacher source directory in place because generated skill roots use its local absolute path. After moving sources or updating the desktop application, generate a fresh bundle in a new empty directory. Keep generated local bundles out of the public source archive.
 
@@ -101,7 +100,7 @@ python -B test/test_study_materials.py
 
 Private sessions, recordings, screenshots, machine-specific integration reports and locally generated declarations are outside this export. The desktop application's source and runtime are read from its installed archive during local generation and are not redistributed.
 
-The export is a snapshot, not a second maintained version of the original project. Regenerate a new candidate after source changes. See [CONTRIBUTING.md](CONTRIBUTING.md) for review expectations and [LICENSE-NOTICE.md](LICENSE-NOTICE.md) for the pending license decision.
+The export is a snapshot, not a second maintained version of the original project. Regenerate a new candidate after source changes. See [CONTRIBUTING.md](CONTRIBUTING.md) for review expectations and [LICENSE-NOTICE.md](LICENSE-NOTICE.md) for license and provenance information.
 
 ## Design references
 

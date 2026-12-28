@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "sourceVersion": "0.6.3",
+  "sourceVersion": "0.6.4",
   "transforms": [
     "public package metadata",
     "generic documentation",

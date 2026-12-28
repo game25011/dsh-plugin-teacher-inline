@@ -1,7 +1,7 @@
 {
   "id": "smz.dsh.teacher-inline",
   "name": "教师模式（原文追问与公式教法）",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "manifestVersion": "0.15",
   "facets": {
     "host": {

@@ -66,7 +66,7 @@ export function checkPublic(root) {
   if(lock.packages?.['']?.devDependencies?.yaml!=='2.9.0'||lock.packages?.['node_modules/yaml']?.version!=='2.9.0'
       ||!lock.packages?.['node_modules/yaml']?.integrity)problems.push('YAML dependency is not locked to 2.9.0');
   if(problems.length)throw new Error(problems.join('\n'));
-  return {files:expected.length,teacherSources:manifest.includesTeacherSources,private:true,license:'UNLICENSED',dependencies:{yaml:'2.9.0'}};
+  return {files:expected.length,teacherSources:manifest.includesTeacherSources,private:pkg.private,license:pkg.license,dependencies:{yaml:'2.9.0'}};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try{
